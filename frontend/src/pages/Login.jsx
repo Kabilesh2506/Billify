@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../i18n/LanguageContext';
-import { Lock, User as UserIcon, Sparkles, ShoppingBag, Languages } from 'lucide-react';
+import { Lock, User as UserIcon, Sparkles, ShoppingBag, Languages, Eye, EyeOff } from 'lucide-react';
 
 const Login = () => {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -135,13 +136,21 @@ const Login = () => {
                   <Lock className="w-5 h-5" />
                 </span>
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-maroon-600 focus:border-transparent transition-all duration-200 text-sm"
+                  className="w-full pl-10 pr-11 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-maroon-600 focus:border-transparent transition-all duration-200 text-sm"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-maroon-700 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
               </div>
             </div>
 
@@ -184,12 +193,6 @@ const Login = () => {
               <button type="button" onClick={() => setLang('en')} className={`px-3 py-1.5 transition-colors ${lang === 'en' ? 'bg-maroon-900 text-gold-300' : 'bg-white text-slate-600 hover:bg-cream-50'}`}>English</button>
               <button type="button" onClick={() => setLang('ta')} className={`px-3 py-1.5 transition-colors ${lang === 'ta' ? 'bg-maroon-900 text-gold-300' : 'bg-white text-slate-600 hover:bg-cream-50'}`}>தமிழ்</button>
             </div>
-          </div>
-
-          <div className="mt-6 text-center bg-cream-50/50 border border-cream-200/50 p-3 rounded-xl">
-            <span className="text-[11px] text-slate-400 font-medium">
-              {t('login.demoCredentials')}: <b>admin / admin123</b> · <b>cashier / cashier123</b>
-            </span>
           </div>
         </div>
       </div>

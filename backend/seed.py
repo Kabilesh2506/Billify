@@ -80,7 +80,7 @@ def seed():
     try:
         # --- Users -----------------------------------------------------------
         default_users = [
-            ("admin", "admin123", "Administrator", "Admin"),
+            ("admin", "admin@123", "Administrator", "Admin"),
             ("cashier", "cashier123", "Cashier User", "Cashier"),
         ]
         for username, pw, full_name, role in default_users:
