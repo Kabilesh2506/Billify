@@ -1,3 +1,5 @@
+import ssl
+from urllib.parse import urlparse
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
@@ -14,10 +16,19 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+def _get_connect_args(url: str) -> dict:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if "tidbcloud.com" in host or "ssl=true" in (parsed.query or "").lower():
+        ctx = ssl.create_default_context()
+        return {"ssl": ctx}
+    return {}
+
 # Create MySQL engine
 engine = create_engine(
     settings.DATABASE_URL,
-    pool_pre_ping=True
+    pool_pre_ping=True,
+    connect_args=_get_connect_args(settings.DATABASE_URL),
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

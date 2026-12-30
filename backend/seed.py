@@ -8,11 +8,13 @@ and shop settings.
 Run from the backend folder (D:\\Billify\\backend), with the venv active:
     python seed.py
 """
+import ssl
+from urllib.parse import urlparse
 import pymysql
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.database import settings, Base
+from app.database import settings, Base, _get_connect_args
 from app import models
 from app.auth import get_password_hash
 
@@ -20,18 +22,18 @@ from app.auth import get_password_hash
 def ensure_database():
     """Create the billify_db schema if it does not exist, using raw pymysql."""
     url = settings.DATABASE_URL
-    # mysql+pymysql://user:pass@host:port/dbname
-    body = url.split("://", 1)[1]
-    creds, hostpart = body.split("@", 1)
-    user, password = creds.split(":", 1)
-    hostport, dbname = hostpart.split("/", 1)
-    if ":" in hostport:
-        host, port = hostport.split(":", 1)
-        port = int(port)
-    else:
-        host, port = hostport, 3306
+    parsed = urlparse(url.replace("mysql+pymysql://", "http://", 1))
+    user = parsed.username
+    password = parsed.password or ""
+    host = parsed.hostname
+    port = parsed.port or 3306
+    dbname = (parsed.path or "").lstrip("/")
 
-    conn = pymysql.connect(host=host, port=port, user=user, password=password)
+    connect_kwargs = dict(host=host, port=port, user=user, password=password)
+    if "tidbcloud.com" in (host or "").lower():
+        connect_kwargs["ssl"] = ssl.create_default_context()
+
+    conn = pymysql.connect(**connect_kwargs)
     try:
         with conn.cursor() as cur:
             cur.execute(
@@ -47,7 +49,11 @@ def ensure_database():
 def seed():
     ensure_database()
 
-    engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+    engine = create_engine(
+        settings.DATABASE_URL,
+        pool_pre_ping=True,
+        connect_args=_get_connect_args(settings.DATABASE_URL),
+    )
     Base.metadata.create_all(bind=engine)
     print("[ok] tables created")
 
