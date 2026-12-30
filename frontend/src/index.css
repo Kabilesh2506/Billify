@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream-50 text-slate-800 selection:bg-maroon-600 selection:text-white;
+  }
+}
+
+/* Glassmorphism Styles */
+.glass-panel {
+  background: rgba(253, 251, 247, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(197, 160, 89, 0.15);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(107, 29, 49, 0.08);
+}
+
+/* Custom Scrollbar for Premium Feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fdfcf7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d6c290;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b28945;
+}
+
+/* Silk Fabric Wave Overlay Background Animation */
+@keyframes wave {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.silk-wave {
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  top: -50%;
+  left: -50%;
+  background: radial-gradient(circle, rgba(107,29,49,0.03) 0%, rgba(244,238,223,0.05) 50%, rgba(107,29,49,0) 100%);
+  border-radius: 43%;
+  animation: wave 25s infinite linear;
+}
+
+.silk-wave-2 {
+  position: absolute;
+  width: 180%;
+  height: 180%;
+  top: -40%;
+  left: -40%;
+  background: radial-gradient(circle, rgba(178,137,69,0.04) 0%, rgba(253,252,247,0.02) 60%, rgba(178,137,69,0) 100%);
+  border-radius: 40%;
+  animation: wave 35s infinite linear;
+}
+
+/* Print Utilities — shared across receipt, barcode labels, and reports.
+   Only one print target (#thermal-invoice / #print-sheet / #printable-report-area)
+   exists in the DOM on any given page, so these rules never conflict. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  /* --- 80mm thermal receipt --- */
+  #thermal-invoice, #thermal-invoice * {
+    visibility: visible;
+  }
+  #thermal-invoice {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    padding: 2mm;
+    background: white;
+    color: black;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    box-shadow: none;
+    border: none;
+  }
+
+  /* --- Barcode label sheet --- */
+  #print-sheet, #print-sheet * {
+    visibility: visible;
+  }
+  #print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-height: none !important;   /* undo the on-screen scroll clip */
+    overflow: visible !important;
+    border: none !important;
+    background: white !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 4mm !important;
+    padding: 4mm !important;
+  }
+  #print-sheet > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  /* --- Reports / Sales History tables --- */
+  #printable-report-area, #printable-report-area * {
+    visibility: visible;
+  }
+  #printable-report-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 4mm !important;
+  }
+
+  @page {
+    size: auto;
+    margin: 0;
+  }
+}
