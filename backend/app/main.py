@@ -1,24 +1,20 @@
+import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text, inspect
 from app.database import engine, Base
 from app.routers import auth, products, billing, returns, reports, users, settings, dashboard, stock, categories, brands
 
-# In development, auto-create tables if they don't exist.
-# Note: For production with MySQL, schema.sql is the master database schema definition,
-# but having SQLAlchemy create them automatically is a nice backup.
-Base.metadata.create_all(bind=engine)
+logger = logging.getLogger("billify")
 
 
 def _run_lightweight_migrations():
     """Apply additive column changes that create_all() won't make on existing tables.
     Idempotent and safe to run on every startup."""
-    from sqlalchemy import text, inspect
     inspector = inspect(engine)
-    try:
-        bill_cols = {c["name"] for c in inspector.get_columns("bills")}
-        prod_cols = {c["name"]: c for c in inspector.get_columns("products")}
-    except Exception:
-        return  # tables not ready yet
+    bill_cols = {c["name"] for c in inspector.get_columns("bills")}
+    prod_cols = {c["name"]: c for c in inspector.get_columns("products")}
     with engine.begin() as conn:
         if "customer_name" not in bill_cols:
             conn.execute(text("ALTER TABLE bills ADD COLUMN customer_name VARCHAR(100) NULL"))
@@ -29,12 +25,23 @@ def _run_lightweight_migrations():
             conn.execute(text("ALTER TABLE products MODIFY COLUMN size VARCHAR(100) NULL"))
 
 
-_run_lightweight_migrations()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Don't crash module import on serverless platforms (e.g. Vercel) if the DB
+    # isn't configured yet or is temporarily unreachable during cold start.
+    try:
+        Base.metadata.create_all(bind=engine)
+        _run_lightweight_migrations()
+    except Exception as exc:
+        logger.warning("Database initialization skipped/failed during startup: %s", exc)
+    yield
+
 
 app = FastAPI(
     title="Billify Backend - Sri Dhanalakshimi Silks POS",
     description="Smart Barcode Billing System Backend with FastAPI & SQLAlchemy",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Enable CORS for frontend integration
@@ -66,3 +73,13 @@ def read_root():
         "app": "Billify API",
         "client": "Sri Dhanalakshimi Silks"
     }
+
+
+@app.get("/api/health")
+def health_check():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception as exc:
+        return {"status": "error", "database": "unreachable", "detail": str(exc)}
